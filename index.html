@@ -108,13 +108,18 @@ section:focus{outline:0}
 .ctl button,.go button{width:46px;height:46px;border-radius:50%;border:1.5px solid #6b6b6b;background:none;padding:0;display:grid;place-items:center}
 .ctl button:hover,.go button:hover{background:var(--red);border-color:var(--red);color:#fff}
 .go{display:flex;gap:10px}
-dialog{border:0;padding:0;background:#0a0a0a;color:#fff;width:100%;height:100%;max-width:none;max-height:none}
+dialog{border:0;padding:0;background:none;overflow:hidden;color:#fff;width:100%;height:100%;max-width:none;max-height:none}
 dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .dt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px max(16px,4vw)}
 .dt small{display:block;font-size:14px;color:var(--hot)}
+dialog::backdrop{background:#0a0a0aa6;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);animation:fd .5s ease both}
+.dt,.dn{animation:fd .45s .18s ease both}@keyframes fd{from{opacity:0}}
+dialog.out::backdrop,.out .dt,.out .dn{opacity:0;transition:opacity .38s ease;animation:none}
+.src{visibility:hidden}
+.busy .lane{animation-play-state:paused!important}
 dialog button{background:#2a2a2a;border:0;border-radius:99px;padding:0 22px}
 #dm{display:grid;place-items:center;padding:0 16px;height:100%}
-#dm>*{max-width:100%;height:100%;max-height:100%;object-fit:contain;border-radius:8px;min-height:0}
+#dm>*{max-width:none;object-fit:contain;border-radius:18px;background:#000;box-shadow:0 30px 90px -20px #000}
 .dn{display:flex;justify-content:center;gap:10px;padding:14px}
 </style>
 <section id="proyectos" class="sec"><div class="in"><h2>Elige una carta<span>y dale play</span></h2></div><div id="groups"></div></section>
@@ -278,7 +283,7 @@ let hh='';for(let r=0;r<R;r++){P.forEach((p,i)=>{const l=p.x+r*T;hh+=`<button cl
 $('strip').innerHTML=hh;let pos=60,last=0,vis=false;
 const put=()=>$('strip').style.transform=`translate3d(${$('tl').clientWidth/2-(pos+scrollY*.7)%T-T}px,0,0)`;
 new IntersectionObserver(e=>vis=e[0].isIntersecting).observe($('tl'));
-const tick=t=>{if(vis){pos+=Math.min(t-last,60)*.05;put()}last=t;requestAnimationFrame(tick)};put();if(!still)requestAnimationFrame(tick);
+const tick=t=>{if(vis&&!$('dlg').open){pos+=Math.min(t-last,60)*.05;put()}last=t;requestAnimationFrame(tick)};put();if(!still)requestAnimationFrame(tick);
 // cartas apiladas
 const TB=[['v','Reels y shorts'],['h','YouTube e intros'],['d','Diseño']],dk={};
 const deck=(c,copy)=>{const l=A.filter(x=>x.c==c&&x.r!=.665||x.id=='d6'&&c=='Afiche'),el=document.createElement('article'),v=l[0].r<1;el.className='deck';if(copy===true)el.setAttribute('aria-hidden','true');
@@ -307,12 +312,26 @@ for(const [k,t] of TB){const l=A.filter(x=>x.k==k),e=document.createElement('div
  const mov=t=>{const dt=Math.min(t-t0,60);t0=t;if(shown&&!over&&t>hold&&!$('dlg').open&&!sf.contains(document.activeElement?.matches(':focus-visible')?document.activeElement:null)){const w=wide();if(Math.abs(sf.scrollLeft-at)>2)at=sf.scrollLeft;at+=dt*.042;if(at>=w+120)at-=w;sf.scrollLeft=at}requestAnimationFrame(mov)};
  if(!still)requestAnimationFrame(mov)}
 // visor
-let cur=0;const D2=$('dlg'),show=i=>{cur=(i+A.length)%A.length;const x=A[cur];$('dti').textContent=x.t;$('dca').textContent=x.c+(EX.includes(x.id)?' (extracto)':'');
- $('dm').innerHTML=x.k!='d'?`<video src="video/${x.id}.mp4" poster="img/${x.id}.webp" controls autoplay playsinline></video>`:`<img src="img/${x.id}.webp" alt="${x.t}">`};
-const open=e=>{const b=e.target.closest('[data-i]');if(!b||b.closest('.deck')?.drag)return;show(A.indexOf(by(b.dataset.i)));D2.showModal()};
+let cur=0,from=null,shutting=false;const D2=$('dlg'),EZ='cubic-bezier(.22,.8,.2,1)';
+const fitM=()=>{const m=$('dm').firstElementChild;if(!m)return;const x=A[cur],W=$('dm').clientWidth-32,H=$('dm').clientHeight,h=Math.min(H,W/x.r);m.style.height=h+'px';m.style.width=h*x.r+'px'};addEventListener('resize',fitM);
+const show=(i,dir)=>{cur=(i+A.length)%A.length;const x=A[cur];$('dti').textContent=x.t;$('dca').textContent=x.c+(EX.includes(x.id)?' (extracto)':'');
+ $('dm').innerHTML=x.k!='d'?`<video src="video/${x.id}.mp4" poster="img/${x.id}.webp" style="background:#000 url(img/${x.id}.webp) center/cover" ${from===0?'':'controls'} autoplay playsinline></video>`:`<img src="img/${x.id}.webp" alt="${x.t}">`;fitM();
+ if(dir&&!still)$('dm').firstElementChild.animate([{opacity:0,transform:`translateX(${dir*60}px) scale(.96)`},{opacity:1,transform:'none'}],{duration:420,easing:EZ})};
+// el video crece desde su carta hasta el centro, y al cerrar vuelve a ella
+const pose=(m,b)=>{const a=b.getBoundingClientRect(),f=m.getBoundingClientRect(),k=Math.max(a.width/f.width,a.height/f.height),cx=Math.max(0,(f.width-a.width/k)/2),cy=Math.max(0,(f.height-a.height/k)/2);
+ return {transform:`translate(${a.left+a.width/2-f.left-f.width/2}px,${a.top+a.height/2-f.top-f.height/2}px) scale(${k})`,clipPath:`inset(${cy}px ${cx}px round ${18/k}px)`}};
+const flat={transform:'none',clipPath:'inset(0px 0px round 18px)'},free=()=>{from?.classList.remove('src');from=null};
+const open=e=>{const b=e.target.closest('[data-i]');if(!b||b.closest('.deck')?.drag||D2.open)return;D2.showModal();document.body.classList.add('busy');from=still?null:0;show(A.indexOf(by(b.dataset.i)));
+ from=b;b.at=cur;if(still)return;const m=$('dm').firstElementChild,p=pose(m,b);b.classList.add('src');m.animate([p,flat],{duration:620,easing:EZ}).onfinish=()=>{if(m.tagName=='VIDEO')m.controls=true}};
+const shut=()=>{if(shutting||!D2.open)return;const m=$('dm').firstElementChild;m?.pause?.();m?.removeAttribute('controls');if(still||!m){D2.close();return}shutting=true;D2.classList.add('out');
+ const back=from&&from.at==cur,a=back?m.animate([flat,pose(m,from)],{duration:440,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}):m.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.9)'}],{duration:340,easing:'ease',fill:'forwards'});
+ a.onfinish=()=>D2.close()};
 $('wall').onclick=$('strip').onclick=$('groups').onclick=open;
-$('dx').onclick=()=>D2.close();D2.onclose=()=>{if(!D2.open)$('dm').replaceChildren()};$('dp').onclick=()=>show(cur-1);$('dn').onclick=()=>show(cur+1);
-D2.onkeydown=e=>{if(e.target.tagName=='VIDEO')return;if(e.key=='ArrowLeft')show(cur-1);if(e.key=='ArrowRight')show(cur+1)};
+$('dx').onclick=shut;D2.oncancel=e=>{e.preventDefault();shut()};D2.onclick=e=>{if(e.target==D2||e.target==$('dm'))shut()};
+D2.onclose=()=>{if(D2.open)return;free();shutting=false;D2.classList.remove('out');document.body.classList.remove('busy');$('dm').replaceChildren()};
+D2.addEventListener('wheel',e=>e.preventDefault(),{passive:false});D2.addEventListener('touchmove',e=>{if(!e.target.closest('video'))e.preventDefault()},{passive:false});
+$('dp').onclick=()=>show(cur-1,-1);$('dn').onclick=()=>show(cur+1,1);
+D2.onkeydown=e=>{if(e.target.tagName=='VIDEO')return;if(e.key=='ArrowLeft')show(cur-1,-1);if(e.key=='ArrowRight')show(cur+1,1)};
 // comparador
 for(const [id,t,src] of [['b1','Cortes y subtítulos'],['b2','Clip en inglés'],['b3','Voz con animación'],['b4','Negocios en internet','video/i3.mp4'],['b5','Mazda 3','video/p1.mp4']]){
  const f=document.createElement('figure');f.innerHTML=`<div class="cmp${id<'b4'?' z':''}"><video class="vb" muted loop playsinline preload="none" poster="img/${id}d.webp" src="${src||`cmp/${id}b.mp4`}"></video><video class="va" muted loop playsinline preload="none" poster="img/${id}a.webp" src="cmp/${id}a.mp4"></video><b>Antes</b><b>Después</b><div class="bar"></div><input type="range" min="0" max="100" value="50" aria-label="Comparar antes y después: ${t}"></div><figcaption>${t}</figcaption>`;
