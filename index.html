@@ -129,6 +129,11 @@ dialog button{background:#2a2a2a;border:0;border-radius:99px;padding:0 22px}
 #proceso{background:linear-gradient(90deg,#8d0a12 0,#8d0a1200 9%,#8d0a1200 91%,#8d0a12 100%),#1b1b1b;border-radius:36px;margin-inline:max(6px,1vw)}
 .ab{max-width:1440px}
 .ab p{color:var(--soft);font-size:18px;margin:22px 0 clamp(30px,4vw,48px);max-width:52ch}
+.ba{display:block;position:relative;width:100%;aspect-ratio:16/9;margin-top:clamp(34px,5vw,64px);padding:0;border:0;border-radius:20px;overflow:hidden;background:#000;color:#fff;cursor:pointer;font:inherit;text-align:left}
+.ba img,.ba video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .4s}
+.ba.src{opacity:0}.ba:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.bat{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;margin-top:14px;font-weight:600;font-size:16px;line-height:1.35}.bat span{font-weight:400;opacity:.72}
+@media(max-width:620px){.ba{border-radius:16px}}
 .cmps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(12px,1.7vw,24px)}
 .cmps figure{margin:0;min-width:0}
 .cmps figcaption{margin-top:14px;font-weight:600;font-size:16px;line-height:1.35}
@@ -145,7 +150,7 @@ dialog button{background:#2a2a2a;border:0;border-radius:99px;padding:0 22px}
 @media(max-width:1000px){.cmps{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:30px}.cmps figure{grid-column:span 2}.cmps figure:nth-child(4){grid-column:2/span 2}}
 @media(max-width:620px){.cmps{grid-template-columns:repeat(4,minmax(0,1fr))}.cmps figure:nth-child(n){grid-column:span 2}.cmps figure:nth-child(5){grid-column:2/span 2}.cmp{border-radius:16px}.cmp b{font-size:11px;padding:4px 8px;top:9px}.cmp b:nth-of-type(1){left:7px}.cmp b:nth-of-type(2){right:7px}.bar::after{width:34px;height:34px;margin:-17px;font-size:15px}}
 </style>
-<section id="proceso" class="sec"><div class="in ab"><h2>De crudo<span>a terminado</span></h2><p>Mueve la barra de cada video. A la izquierda está el clip sin editar y a la derecha, el mismo momento ya editado.</p><div class="cmps" id="cmps"></div></div></section>
+<section id="proceso" class="sec"><div class="in ab"><h2>De crudo<span>a terminado</span></h2><p>Mueve la barra de cada video. A la izquierda está el clip sin editar y a la derecha, el mismo momento ya editado.</p><div class="cmps" id="cmps"></div><button class="ba" id="ba" data-i="x1" aria-label="Reproducir prueba de edición de Roblox, antes y después"><img src="img/x1.webp" alt="" loading="lazy"></button><div class="bat">Prueba de edición, Roblox<span>Con la línea de tiempo del proyecto. Toca para verlo con sonido</span></div></div></section>
 
 <style>
 #precios p.ld{color:var(--soft);font-size:18px;margin:22px 0 clamp(30px,4vw,48px);max-width:52ch}
@@ -240,6 +245,7 @@ const C=[
 const $=i=>document.getElementById(i),A=[],EX=['y2','y3','y4','c1','u1','u2'],still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 C.forEach(([k,c,l])=>l.forEach(([id,t])=>A.push({id,t,c,k,r:k=='v'?.5625:1.7778})));
 A.push({id:'d6',t:'Stream con Saos',c:'Miniaturas y afiches',k:'d',r:.665});
+A.push({id:'x1',t:'Prueba de edición, Roblox',c:'Antes y después',k:'x',r:1.7778});
 const by=i=>A.find(x=>x.id==i),pic=x=>`<img src="img/${x.id}.webp" alt="" loading="lazy">`;
 // vista previa muda sobre una carta
 const prev=(b,on)=>{const o=b.querySelector('video');if(!on){o?.remove();return}if(o||still)return;const x=by(b.dataset.i);if(x.k=='d')return;
@@ -326,7 +332,8 @@ const open=e=>{const b=e.target.closest('[data-i]');if(!b||b.closest('.deck')?.d
 const shut=()=>{if(shutting||!D2.open)return;const m=$('dm').firstElementChild;m?.pause?.();m?.removeAttribute('controls');if(still||!m){D2.close();return}shutting=true;D2.classList.add('out');
  const back=from&&from.at==cur,a=back?m.animate([flat,pose(m,from)],{duration:440,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}):m.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.9)'}],{duration:340,easing:'ease',fill:'forwards'});
  a.onfinish=()=>D2.close()};
-$('wall').onclick=$('strip').onclick=$('groups').onclick=open;
+$('wall').onclick=$('strip').onclick=$('groups').onclick=$('ba').onclick=open;
+new IntersectionObserver(e=>prev($('ba'),e.at(-1).isIntersecting),{threshold:.25}).observe($('ba'));
 $('dx').onclick=shut;D2.oncancel=e=>{e.preventDefault();shut()};D2.onclick=e=>{if(e.target==D2||e.target==$('dm'))shut()};
 D2.onclose=()=>{if(D2.open)return;free();shutting=false;D2.classList.remove('out');document.body.classList.remove('busy');$('dm').replaceChildren()};
 D2.addEventListener('wheel',e=>e.preventDefault(),{passive:false});D2.addEventListener('touchmove',e=>{if(!e.target.closest('video'))e.preventDefault()},{passive:false});
